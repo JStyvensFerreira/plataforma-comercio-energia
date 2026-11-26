@@ -80,6 +80,6 @@ gestor.deshacer()              # la orden vieja vuelve al mercado
 
 ```bash
 # desde la raíz del repositorio
-python -m pytest "Documentacion/Semana 15/test_command.py" -v   # 17 casos
-python "Documentacion/Semana 15/command.py"                     # demo por consola
+python -m pytest "Documentacion/Semana 12/test_command.py" -v   # 17 casos
+python "Documentacion/Semana 12/command.py"                     # demo por consola
 ```

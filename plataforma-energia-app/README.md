@@ -19,6 +19,12 @@ real:
   estado (abierta → parcial → completada, o cancelada).
 - **Visitor** (`analisis_comunidad.py`) — análisis sobre el árbol del Composite
   (huella de carbono, diagnóstico, exportar CSV) sin agregarle métodos.
+- **Chain of Responsibility** (`validacion_ordenes.py`) — antes de publicarse,
+  cada orden recorre una cadena de validadores (usuario, datos, precio
+  razonable, límite de órdenes abiertas); el primero que no se cumple la rechaza.
+- **Interpreter** (`reglas_automaticas.py`) — el usuario escribe reglas del hogar
+  en un mini-lenguaje (`vender si precio > 0.18 y bateria > 60`) que se
+  interpretan con los datos reales.
 - **Iterator** (`recorrido_ordenes.py`) — el libro de órdenes entrega iteradores
   (por llegada, prioridad precio-tiempo, filtrado por usuario) sin exponer sus
   listas; la subasta recorre el de prioridad.
@@ -47,16 +53,63 @@ plataforma-energia-app/
 │   ├── eventos_mercado.py   # Eventos del mercado y alertas de precio (Observer)
 │   ├── estados_orden.py     # Ciclo de vida de una orden (State)
 │   ├── analisis_comunidad.py # Análisis sobre el árbol energético (Visitor)
+│   ├── validacion_ordenes.py # Validación previa de órdenes (Chain of Responsibility)
+│   ├── reglas_automaticas.py # Reglas del hogar en un mini-lenguaje (Interpreter)
 │   ├── recorrido_ordenes.py # Recorridos del libro de órdenes (Iterator)
 │   ├── coordinacion_hogar.py # Central de energía del hogar (Mediator)
 │   ├── configuracion_hogar.py # Reglas del hogar con deshacer/rehacer (Memento)
 │   ├── estrategias_precio.py # Regla de precio de cierre de la subasta (Strategy)
 │   ├── liquidaciones.py     # Liquidación del periodo por rol (Template Method)
 │   ├── operaciones_mercado.py # Operaciones programadas y reversibles (Command)
+│   ├── persistencia.py      # Base de datos SQLite: guarda y recupera los registros
+│   ├── datos_demo.py        # Escenario de demostración (ana, luis, marta)
 │   ├── main.py              # API FastAPI que expone los patrones
 │   └── requirements.txt
-└── frontend/
-    └── index.html           # Dashboard en Vue 3 (sin build, vía CDN)
+├── frontend/
+│   └── index.html           # Dashboard en Vue 3 (sin build, vía CDN)
+└── tests/
+    ├── conftest.py          # arranca/reinicia la API sobre una BD temporal
+    └── test_funcionales.py  # pruebas de punta a punta por HTTP
+```
+
+## Base de datos (SQLite)
+
+Los registros ya no se pierden al cerrar el servidor. `persistencia.py` guarda
+el estado de la plataforma en `backend/voltia.db` (junto al `.exe` si se usa el
+ejecutable) después de cada petición que modifica datos, y lo recupera al
+arrancar. SQLite viene incluido con Python: no hay que instalar nada.
+
+| Tabla | Qué guarda |
+|---|---|
+| `usuarios` | id, nombre, hash bcrypt de la contraseña, canal de aviso, contacto y pasarela de pago |
+| `dispositivos`, `lecturas_iot` | dispositivos IoT con sus umbrales y todas sus lecturas |
+| `ordenes` | cada orden con su cantidad inicial y pendiente, precio, estado e historial de estados (State) |
+| `transacciones` | compraventas cerradas: partes, kWh, precio, subtotal, total con ajustes (Decorator) y estrategia (Strategy) |
+| `notificaciones`, `pagos` | avisos enviados por cada canal (Abstract Factory) y cobros por pasarela (Adapter) |
+| `hogares`, `reglas_hogar` | reglas del hogar (Memento), batería (Mediator) y reglas automáticas (Interpreter) |
+| `alertas_precio`, `ajustes` | alertas de precio (Observer) y la estrategia de precio activa |
+
+- `GET /bd/resumen` (registros por tabla), `GET /bd/tablas/{tabla}` (últimos
+  registros; nunca devuelve contraseñas), `POST /bd/demo` (carga el escenario de
+  demostración) y `POST /bd/vaciar` (borra todo para empezar de cero).
+- En el frontend: botón «Cargar datos de demostración» en la pantalla de inicio
+  de sesión (usuarios `ana`, `luis`, `marta`, contraseña `demo1234`) y tarjeta
+  «Base de datos» en la pestaña Historial, donde se ve el contenido de cada tabla.
+- El archivo `voltia.db` se puede abrir con cualquier visor de SQLite (por
+  ejemplo, DB Browser for SQLite) para mostrar los registros.
+- No se guardan: el historial de deshacer/rehacer (Memento), la cola de
+  operaciones programadas (Command) ni la caché del reporte protegido (Proxy).
+- `VOLTIA_DB=ruta.db` cambia el archivo; `VOLTIA_SIN_BD=1` desactiva la base.
+
+## Pruebas funcionales
+
+Además de las pruebas de cada patrón (`Documentacion/`), la app tiene pruebas de
+punta a punta que usan la API igual que el frontend y simulan reinicios del
+servidor para comprobar que los registros persisten:
+
+```bash
+# desde la raíz del repositorio
+python -m pytest plataforma-energia-app/tests -v   # 18 casos
 ```
 
 ## 0. Ejecutable sin instalar nada (Windows)
@@ -109,6 +162,8 @@ Al abrirlo, confirma que el campo de la API (arriba a la derecha) diga
 15. **Mercado → Libro de órdenes → Precio de cierre** → elige «Punto medio», publica una venta a $0.14 y una compra a $0.20 y ejecuta la subasta: cierra a $0.17 y la transacción guarda la estrategia usada (Strategy)
 16. **Operaciones → Liquidación del periodo** → cambia entre Comprador y Vendedor: el mismo algoritmo da el total a pagar (con contribución del 2 %) o a recibir (descontando comisión 3 % y retención 1 %) (Template Method)
 17. **Operaciones → Operaciones programadas** → agrega a la cola una venta, una compra y la cancelación de una orden tuya; «Ejecutar pendientes» las aplica en orden y «Deshacer última» revierte de la más reciente hacia atrás (Command)
+18. **Mercado → Validación previa de órdenes** → pon una cantidad negativa o, tras alguna subasta, un precio 10 veces mayor al promedio y pulsa «Validar … sin publicar»: se marca en rojo el eslabón que la rechaza; al publicar, el error dice qué eslabón falló (Chain of Responsibility)
+19. **Mi hogar → Reglas automáticas** → agrega `vender si precio > 0.1 y bateria > 40` y `cargar si excedente > 2 o hora < 6`, pulsa «Evaluar ahora» y luego coordina un intervalo: la central muestra qué reglas se cumplen. Prueba una regla mal escrita (`vender si precio >> 1`) para ver el error de sintaxis (Interpreter)
 
 ## Por qué el Abstract Factory aquí
 
@@ -235,6 +290,32 @@ versiones) sin abrirlos (`configuracion_hogar.py`).
 Endpoints: `GET/PUT /hogar/configuracion` (400 si el cambio es inválido o vacío),
 `POST /hogar/configuracion/deshacer` y `POST /hogar/configuracion/rehacer` (409 si
 no hay versión).
+
+## Por qué el Chain of Responsibility aquí
+
+`publicar_venta` y `publicar_compra` aceptaban cualquier cosa (cantidades
+negativas, precios absurdos, cientos de órdenes del mismo usuario). Ahora toda
+orden recorre la cadena `usuario_registrado → datos_basicos → precio_razonable →
+limite_ordenes_abiertas` (`validacion_ordenes.py`); cada eslabón revisa una sola
+cosa y el primero que no se cumple lanza `OrdenRechazada`. Como todas las
+publicaciones pasan por ahí, también protege a la central del hogar (Mediator) y a
+las operaciones programadas (Command).
+
+Endpoints: `GET /ordenes/validacion` (eslabones), `POST /ordenes/validar` (prueba
+sin publicar) y `POST /ordenes/venta|compra` (400 con el eslabón que rechazó).
+
+## Por qué el Interpreter aquí
+
+Las condiciones con las que cada usuario quiere que actúe su hogar son
+infinitas. En vez de opciones fijas, el usuario escribe reglas con una gramática
+pequeña (`acción si condición`, con `y`, `o`, `no`, paréntesis y las variables
+`precio`, `bateria`, `generacion`, `consumo`, `excedente`, `hora`). El parser arma
+el árbol sintáctico una vez y cada nodo (`Comparacion`, `Y`, `O`, `No`, `Variable`,
+`Numero`) se interpreta sobre el contexto real del hogar (`reglas_automaticas.py`).
+
+Endpoints: `GET/POST /hogar/reglas` (400 con el error de sintaxis), `DELETE
+/hogar/reglas/{n}` y `GET /hogar/reglas/evaluar`; `POST /hogar/coordinar` devuelve
+además `reglas_automaticas`.
 
 ## Por qué el Strategy aquí
 

@@ -69,7 +69,9 @@ class _PublicarComando(ComandoMercado):
         raise NotImplementedError
 
     def ejecutar(self) -> dict:
-        orden = self._publicar()
+        # La plataforma valida la orden con su cadena (Chain of Responsibility):
+        # un rechazo se traduce a OperacionInvalida para que el gestor lo informe.
+        orden = _como_operacion_invalida(self._publicar)
         self.orden_id = orden.id
         return orden.to_dict()
 
@@ -112,7 +114,7 @@ class CancelarOrdenComando(ComandoMercado):
     def deshacer(self) -> dict:
         orden = self._cancelada
         publicar = self._plataforma.publicar_venta if orden.tipo == "venta" else self._plataforma.publicar_compra
-        nueva = publicar(self._usuario_id, orden.cantidad_kwh, orden.precio_kwh)
+        nueva = _como_operacion_invalida(publicar, self._usuario_id, orden.cantidad_kwh, orden.precio_kwh)
         self.orden_reabierta_id = nueva.id
         return nueva.to_dict()
 

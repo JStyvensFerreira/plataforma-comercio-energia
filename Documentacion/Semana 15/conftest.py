@@ -1,8 +1,8 @@
 """
-Configuración de pytest para los patrones COMMAND, STRATEGY y TEMPLATE METHOD (Semana 15).
+Configuración de pytest para los patrones STRATEGY y TEMPLATE METHOD (Semana 15).
 
-Añade esta carpeta al `sys.path` para poder importar `command.py`,
-`strategy.py` y `template_method.py` directamente.
+Añade esta carpeta al `sys.path` para poder importar `strategy.py` y
+`template_method.py` directamente.
 """
 
 import os

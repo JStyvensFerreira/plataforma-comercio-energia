@@ -25,7 +25,7 @@ Solución (Command):
     - Client: arma los comandos con su receptor y se los entrega al gestor.
 
 Ejecutar este archivo directamente corre una demo por consola:
-    python "Documentacion/Semana 15/command.py"
+    python "Documentacion/Semana 12/command.py"
 """
 
 from __future__ import annotations

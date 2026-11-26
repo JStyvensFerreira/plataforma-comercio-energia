@@ -74,6 +74,20 @@ Documentacion/
 │   ├── test_flyweight.py
 │   ├── test_proxy.py
 │   └── conftest.py                  # compartido por los dos patrones
+├── Semana 12/                       # Chain of Responsibility + Command + Interpreter (comportamiento)
+│   ├── Patron Chain of Responsibility.md
+│   ├── Patron Command.md
+│   ├── Patron Interpreter.md
+│   ├── UML_ChainOfResponsibility.png
+│   ├── UML_Command.png
+│   ├── UML_Interpreter.png
+│   ├── chain_of_responsibility.py
+│   ├── command.py
+│   ├── interpreter.py
+│   ├── test_chain_of_responsibility.py
+│   ├── test_command.py
+│   ├── test_interpreter.py
+│   └── conftest.py                  # compartido por los tres patrones
 ├── Semana 13/                       # Iterator + Mediator + Memento (comportamiento)
 │   ├── Patron Iterator.md
 │   ├── Patron Mediator.md
@@ -102,20 +116,16 @@ Documentacion/
 │   ├── test_state.py
 │   ├── test_visitor.py
 │   └── conftest.py                  # compartido por los tres patrones
-└── Semana 15/                       # Command + Strategy + Template Method (comportamiento)
-    ├── Patron Command.md
+└── Semana 15/                       # Strategy + Template Method (comportamiento)
     ├── Patron Strategy.md
     ├── Patron Template Method.md
-    ├── UML_Command.png
     ├── UML_Strategy.png
     ├── UML_TemplateMethod.png
-    ├── command.py
     ├── strategy.py
     ├── template_method.py
-    ├── test_command.py
     ├── test_strategy.py
     ├── test_template_method.py
-    └── conftest.py                  # compartido por los tres patrones
+    └── conftest.py                  # compartido por los dos patrones
 ```
 
 Cada carpeta incluye además el **diagrama UML de clases** del patrón (generado a
@@ -136,13 +146,15 @@ junto con una sección de evaluación de si el patrón se justifica para el proy
 | Facade | 9 | [`Patron Facade.md`](Semana%209/Patron%20Facade.md) | [`facade.py`](Semana%209/facade.py) | [`test_facade.py`](Semana%209/test_facade.py) | [`UML_Facade.png`](Semana%209/UML_Facade.png) |
 | Flyweight | 10 | [`Patron Flyweight.md`](Semana%2010/Patron%20Flyweight.md) | [`flyweight.py`](Semana%2010/flyweight.py) | [`test_flyweight.py`](Semana%2010/test_flyweight.py) | [`UML_Flyweight.png`](Semana%2010/UML_Flyweight.png) |
 | Proxy | 10 | [`Patron Proxy.md`](Semana%2010/Patron%20Proxy.md) | [`proxy.py`](Semana%2010/proxy.py) | [`test_proxy.py`](Semana%2010/test_proxy.py) | [`UML_Proxy.png`](Semana%2010/UML_Proxy.png) |
+| Chain of Responsibility | 12 | [`Patron Chain of Responsibility.md`](Semana%2012/Patron%20Chain%20of%20Responsibility.md) | [`chain_of_responsibility.py`](Semana%2012/chain_of_responsibility.py) | [`test_chain_of_responsibility.py`](Semana%2012/test_chain_of_responsibility.py) | [`UML_ChainOfResponsibility.png`](Semana%2012/UML_ChainOfResponsibility.png) |
+| Command | 12 | [`Patron Command.md`](Semana%2012/Patron%20Command.md) | [`command.py`](Semana%2012/command.py) | [`test_command.py`](Semana%2012/test_command.py) | [`UML_Command.png`](Semana%2012/UML_Command.png) |
+| Interpreter | 12 | [`Patron Interpreter.md`](Semana%2012/Patron%20Interpreter.md) | [`interpreter.py`](Semana%2012/interpreter.py) | [`test_interpreter.py`](Semana%2012/test_interpreter.py) | [`UML_Interpreter.png`](Semana%2012/UML_Interpreter.png) |
 | Iterator | 13 | [`Patron Iterator.md`](Semana%2013/Patron%20Iterator.md) | [`iterator.py`](Semana%2013/iterator.py) | [`test_iterator.py`](Semana%2013/test_iterator.py) | [`UML_Iterator.png`](Semana%2013/UML_Iterator.png) |
 | Mediator | 13 | [`Patron Mediator.md`](Semana%2013/Patron%20Mediator.md) | [`mediator.py`](Semana%2013/mediator.py) | [`test_mediator.py`](Semana%2013/test_mediator.py) | [`UML_Mediator.png`](Semana%2013/UML_Mediator.png) |
 | Memento | 13 | [`Patron Memento.md`](Semana%2013/Patron%20Memento.md) | [`memento.py`](Semana%2013/memento.py) | [`test_memento.py`](Semana%2013/test_memento.py) | [`UML_Memento.png`](Semana%2013/UML_Memento.png) |
 | Observer | 14 | [`Patron Observer.md`](Semana%2014/Patron%20Observer.md) | [`observer.py`](Semana%2014/observer.py) | [`test_observer.py`](Semana%2014/test_observer.py) | [`UML_Observer.png`](Semana%2014/UML_Observer.png) |
 | State | 14 | [`Patron State.md`](Semana%2014/Patron%20State.md) | [`state.py`](Semana%2014/state.py) | [`test_state.py`](Semana%2014/test_state.py) | [`UML_State.png`](Semana%2014/UML_State.png) |
 | Visitor | 14 | [`Patron Visitor.md`](Semana%2014/Patron%20Visitor.md) | [`visitor.py`](Semana%2014/visitor.py) | [`test_visitor.py`](Semana%2014/test_visitor.py) | [`UML_Visitor.png`](Semana%2014/UML_Visitor.png) |
-| Command | 15 | [`Patron Command.md`](Semana%2015/Patron%20Command.md) | [`command.py`](Semana%2015/command.py) | [`test_command.py`](Semana%2015/test_command.py) | [`UML_Command.png`](Semana%2015/UML_Command.png) |
 | Strategy | 15 | [`Patron Strategy.md`](Semana%2015/Patron%20Strategy.md) | [`strategy.py`](Semana%2015/strategy.py) | [`test_strategy.py`](Semana%2015/test_strategy.py) | [`UML_Strategy.png`](Semana%2015/UML_Strategy.png) |
 | Template Method | 15 | [`Patron Template Method.md`](Semana%2015/Patron%20Template%20Method.md) | [`template_method.py`](Semana%2015/template_method.py) | [`test_template_method.py`](Semana%2015/test_template_method.py) | [`UML_TemplateMethod.png`](Semana%2015/UML_TemplateMethod.png) |
 
@@ -173,28 +185,30 @@ python -m pytest -v                                 # detalle por caso (por defe
 
 ```
 Documentacion\Semana 2\test_singleton.py ..................              [  4%]
-Documentacion\Semana 3\test_factory_method.py ................           [  8%]
-Documentacion\Semana 4\test_abstract_factory.py ...........................[ 15%]
-Documentacion\Semana 5\test_builder.py ..............................    [ 22%]
-Documentacion\Semana 6\test_prototype.py ........................        [ 28%]
-Documentacion\Semana 7\test_adapter.py .................                 [ 32%]
-Documentacion\Semana 8\test_composite.py .....................           [ 37%]
-Documentacion\Semana 8\test_decorator.py ........................        [ 43%]
-Documentacion\Semana 9\test_bridge.py ..................                 [ 48%]
-Documentacion\Semana 9\test_facade.py ............                       [ 51%]
-Documentacion\Semana 10\test_flyweight.py .........                      [ 53%]
-Documentacion\Semana 10\test_proxy.py ............                       [ 56%]
-Documentacion\Semana 13\test_iterator.py ..........................      [ 62%]
-Documentacion\Semana 13\test_mediator.py ......................          [ 67%]
-Documentacion\Semana 13\test_memento.py ..................               [ 72%]
-Documentacion\Semana 14\test_observer.py ..................              [ 76%]
-Documentacion\Semana 14\test_state.py .......................            [ 82%]
-Documentacion\Semana 14\test_visitor.py ...............                  [ 86%]
-Documentacion\Semana 15\test_command.py .................                [ 90%]
-Documentacion\Semana 15\test_strategy.py .......................         [ 95%]
+Documentacion\Semana 3\test_factory_method.py ................           [  7%]
+Documentacion\Semana 4\test_abstract_factory.py ...........................[ 13%]
+Documentacion\Semana 5\test_builder.py ..............................    [ 20%]
+Documentacion\Semana 6\test_prototype.py ........................        [ 25%]
+Documentacion\Semana 7\test_adapter.py .................                 [ 29%]
+Documentacion\Semana 8\test_composite.py .....................           [ 33%]
+Documentacion\Semana 8\test_decorator.py ........................        [ 38%]
+Documentacion\Semana 9\test_bridge.py ..................                 [ 42%]
+Documentacion\Semana 9\test_facade.py ............                       [ 45%]
+Documentacion\Semana 10\test_flyweight.py .........                      [ 47%]
+Documentacion\Semana 10\test_proxy.py ............                       [ 49%]
+Documentacion\Semana 12\test_chain_of_responsibility.py .......................[ 54%]
+Documentacion\Semana 12\test_command.py .................                [ 58%]
+Documentacion\Semana 12\test_interpreter.py ..............................[ 65%]
+Documentacion\Semana 13\test_iterator.py ..........................      [ 70%]
+Documentacion\Semana 13\test_mediator.py ......................          [ 75%]
+Documentacion\Semana 13\test_memento.py ..................               [ 79%]
+Documentacion\Semana 14\test_observer.py ..................              [ 83%]
+Documentacion\Semana 14\test_state.py .......................            [ 88%]
+Documentacion\Semana 14\test_visitor.py ...............                  [ 91%]
+Documentacion\Semana 15\test_strategy.py .......................         [ 96%]
 Documentacion\Semana 15\test_template_method.py ...................      [100%]
 
-409 passed
+462 passed
 ```
 
 ---
@@ -520,6 +534,87 @@ objeto real comparten la misma interfaz `GeneradorReportes`.
 | PX-11 | `test_el_proxy_y_el_objeto_real_implementan_el_mismo_subject` | Proxy y RealSubject son ambos `GeneradorReportes` |
 | PX-12 | `test_no_se_puede_instanciar_el_subject_abstracto` | `GeneradorReportes` abstracto → `TypeError` |
 
+## Casos de prueba — Chain of Responsibility
+
+Verifica que la solicitud recorre los eslabones en el orden en que se enlazaron;
+que cada eslabón revisa una sola cosa y, si no se cumple, rechaza la orden y
+detiene la cadena; que una orden válida llega al final revisada por todos; y que
+la cadena se arma, se reordena o se extiende sin tocar al cliente que publica.
+
+| # | Caso | Qué valida |
+|---|---|---|
+| CR-01 | `test_usuario_registrado_deja_pasar` | Usuario registrado deja pasar |
+| CR-02 | `test_usuario_no_registrado_se_rechaza` | Usuario no registrado se rechaza |
+| CR-03 | `test_datos_basicos_invalidos` | Datos básicos inválidos (parametrizado) |
+| CR-04 | `test_precio_dentro_del_rango_pasa` | Precio dentro del rango pasa (parametrizado) |
+| CR-05 | `test_precio_fuera_del_rango_se_rechaza` | Precio fuera del rango se rechaza (parametrizado) |
+| CR-06 | `test_sin_precio_de_referencia_no_limita` | Sin precio de referencia no limita |
+| CR-07 | `test_limite_de_ordenes_abiertas` | Límite de órdenes abiertas |
+| CR-08 | `test_rechazo_es_value_error` | El rechazo es un `ValueError` |
+| CR-09 | `test_enlazar_devuelve_el_siguiente` | Enlazar devuelve el siguiente |
+| CR-10 | `test_orden_de_los_eslabones` | Orden de los eslabones |
+| CR-11 | `test_una_orden_valida_recorre_todos_en_orden` | Una orden válida recorre todos en orden |
+| CR-12 | `test_el_rechazo_detiene_la_cadena` | El rechazo detiene la cadena |
+| CR-13 | `test_el_primer_eslabon_que_falla_es_el_que_responde` | El primer eslabón que falla es el que responde |
+| CR-14 | `test_una_orden_rechazada_no_se_publica` | Una orden rechazada no se publica |
+| CR-15 | `test_el_limite_cuenta_las_ordenes_publicadas` | El límite cuenta las órdenes publicadas |
+| CR-16 | `test_reordenar_la_cadena_cambia_quien_responde` | Reordenar la cadena cambia quién responde |
+| CR-17 | `test_un_eslabon_nuevo_se_agrega_sin_tocar_los_demas` | Un eslabón nuevo se agrega sin tocar los demás |
+| CR-18 | `test_eslabon_base_sin_revision_solo_deja_pasar` | Eslabón base sin revisión solo deja pasar |
+
+## Casos de prueba — Command
+
+Verifica que cada operación del mercado es un objeto con `ejecutar` y `deshacer`;
+que el gestor (Invoker) programa operaciones en una cola, las ejecuta en lote,
+lleva un historial y deshace la última sin llamar al mercado directamente; y que
+un comando que falla no entra al historial ni detiene al resto del lote.
+
+| # | Caso | Qué valida |
+|---|---|---|
+| CM-01 | `test_crear_el_comando_no_ejecuta_nada` | Crear el comando no ejecuta nada |
+| CM-02 | `test_publicar_venta_y_deshacer` | Publicar venta y deshacer |
+| CM-03 | `test_publicar_compra` | Publicar compra |
+| CM-04 | `test_cancelar_y_deshacer_reabre_la_orden` | Cancelar y deshacer reabre la orden |
+| CM-05 | `test_descripcion_legible` | Descripción legible |
+| CM-06 | `test_la_interfaz_no_se_puede_instanciar` | La interfaz no se puede instanciar |
+| CM-07 | `test_cancelar_invalido` | Cancelar inválido (parametrizado) |
+| CM-08 | `test_programar_no_ejecuta` | Programar no ejecuta |
+| CM-09 | `test_ejecutar_pendientes_en_orden` | Ejecutar pendientes en orden |
+| CM-10 | `test_un_fallo_no_detiene_el_lote_ni_entra_al_historial` | Un fallo no detiene el lote ni entra al historial |
+| CM-11 | `test_deshacer_revierte_en_orden_inverso` | Deshacer revierte en orden inverso |
+| CM-12 | `test_deshacer_sin_historial_falla` | Deshacer sin historial falla |
+| CM-13 | `test_si_deshacer_falla_el_comando_sigue_en_el_historial` | Si deshacer falla, el comando sigue en el historial |
+| CM-14 | `test_descartar_pendientes` | Descartar pendientes |
+| CM-15 | `test_el_registro_guarda_todo_lo_que_paso` | El registro guarda todo lo que pasó |
+| CM-16 | `test_el_gestor_funciona_con_cualquier_comando` | El gestor funciona con cualquier comando |
+
+## Casos de prueba — Interpreter
+
+Verifica que cada expresión de la gramática (número, variable, comparación, y, o,
+no) se interpreta sobre el contexto del hogar; que el parser respeta la
+precedencia y los paréntesis al armar el árbol sintáctico; que una regla escrita
+como texto se evalúa con los datos reales; y que un texto fuera de la gramática
+se rechaza con un error de sintaxis.
+
+| # | Caso | Qué valida |
+|---|---|---|
+| IN-01 | `test_numero_y_variable` | Número y variable |
+| IN-02 | `test_variable_ausente_en_el_contexto` | Variable ausente en el contexto |
+| IN-03 | `test_comparaciones` | Comparaciones (parametrizado) |
+| IN-04 | `test_y_o_no` | Conectores `y`, `o` y `no` |
+| IN-05 | `test_la_expresion_abstracta_no_se_instancia` | La expresión abstracta no se instancia |
+| IN-06 | `test_el_arbol_se_puede_armar_a_mano` | El árbol se puede armar a mano |
+| IN-07 | `test_regla_simple` | Regla simple |
+| IN-08 | `test_y_tiene_mas_precedencia_que_o` | `y` tiene más precedencia que `o` |
+| IN-09 | `test_los_parentesis_cambian_la_precedencia` | Los paréntesis cambian la precedencia |
+| IN-10 | `test_no_se_aplica_al_factor_siguiente` | `no` se aplica al factor siguiente |
+| IN-11 | `test_decimales_con_coma_signo_y_mayusculas` | Decimales con coma, signo y mayúsculas |
+| IN-12 | `test_texto_reconstruye_la_regla` | Texto reconstruye la regla |
+| IN-13 | `test_errores_de_sintaxis` | Errores de sintaxis (parametrizado) |
+| IN-14 | `test_evaluar_reglas` | Evaluar reglas (parametrizado) |
+| IN-15 | `test_la_misma_regla_con_otro_contexto` | La misma regla con otro contexto |
+| IN-16 | `test_todas_las_acciones_son_validas` | Todas las acciones son válidas |
+
 ## Casos de prueba — Iterator
 
 Verifica que el libro de órdenes (Aggregate) entrega recorridos intercambiables
@@ -693,32 +788,6 @@ recorriendo todo el árbol y que un análisis nuevo no requiere cambiar el árbo
 | VI-13 | `test_reutilizar_el_mismo_visitante_acumula_filas` | Reutilizar el visitante acumula filas |
 | VI-14 | `test_no_se_puede_instanciar_el_visitante_abstracto` | `VisitanteEnergetico` abstracto → `TypeError` |
 | VI-15 | `test_los_visitantes_concretos_implementan_la_interfaz` | Los visitantes concretos son `VisitanteEnergetico` |
-
-## Casos de prueba — Command
-
-Verifica que cada operación del mercado es un objeto con `ejecutar` y `deshacer`;
-que el gestor (Invoker) programa operaciones en una cola, las ejecuta en lote,
-lleva un historial y deshace la última sin llamar al mercado directamente; y que
-un comando que falla no entra al historial ni detiene al resto del lote.
-
-| # | Caso | Qué valida |
-|---|---|---|
-| CM-01 | `test_crear_el_comando_no_ejecuta_nada` | Crear el comando no ejecuta nada |
-| CM-02 | `test_publicar_venta_y_deshacer` | Publicar venta y deshacer |
-| CM-03 | `test_publicar_compra` | Publicar compra |
-| CM-04 | `test_cancelar_y_deshacer_reabre_la_orden` | Cancelar y deshacer reabre la orden |
-| CM-05 | `test_descripcion_legible` | Descripción legible |
-| CM-06 | `test_la_interfaz_no_se_puede_instanciar` | La interfaz no se puede instanciar |
-| CM-07 | `test_cancelar_invalido` | Cancelar inválido (parametrizado) |
-| CM-08 | `test_programar_no_ejecuta` | Programar no ejecuta |
-| CM-09 | `test_ejecutar_pendientes_en_orden` | Ejecutar pendientes en orden |
-| CM-10 | `test_un_fallo_no_detiene_el_lote_ni_entra_al_historial` | Un fallo no detiene el lote ni entra al historial |
-| CM-11 | `test_deshacer_revierte_en_orden_inverso` | Deshacer revierte en orden inverso |
-| CM-12 | `test_deshacer_sin_historial_falla` | Deshacer sin historial falla |
-| CM-13 | `test_si_deshacer_falla_el_comando_sigue_en_el_historial` | Si deshacer falla, el comando sigue en el historial |
-| CM-14 | `test_descartar_pendientes` | Descartar pendientes |
-| CM-15 | `test_el_registro_guarda_todo_lo_que_paso` | El registro guarda todo lo que pasó |
-| CM-16 | `test_el_gestor_funciona_con_cualquier_comando` | El gestor funciona con cualquier comando |
 
 ## Casos de prueba — Strategy
 

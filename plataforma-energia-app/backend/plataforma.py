@@ -42,8 +42,10 @@ from operaciones_mercado import GestorOperaciones, crear_comando
 from pagos import obtener_pasarela
 from precios import CostoBase, CostoEnergia, aplicar_ajustes
 from recorrido_ordenes import COMPRA, VENTA, LibroOrdenes
+from reglas_automaticas import LIMITE_REGLAS, Regla, evaluar_reglas, interpretar_regla
 from reportes import DatosReporte, DirectorReportes, crear_builder
 from sincronizacion import SincronizadorConReintentos, SincronizadorDispositivo, obtener_protocolo
+from validacion_ordenes import SolicitudOrden, ValidadorOrden, armar_cadena
 
 # Política de precios (patrón Decorator): franja de hora pico y número de
 # compras previas a partir del cual un comprador se considera frecuente.
@@ -176,6 +178,8 @@ class PlataformaEnergia(metaclass=SingletonMeta):
         self.estrategia_precio: EstrategiaPrecio = PrecioVendedor()
         # Operaciones programadas y reversibles de cada usuario (patrón Command).
         self.gestores_operaciones: dict[str, GestorOperaciones] = {}
+        # Reglas automáticas escritas por cada usuario (patrón Interpreter).
+        self.reglas_hogar: dict[str, list[Regla]] = {}
         self._contador_ordenes = itertools.count(1)
 
     def registrar_usuario(
@@ -419,13 +423,30 @@ class PlataformaEnergia(metaclass=SingletonMeta):
         self.mercado.desuscribir(alerta)
         return True
 
+    # ---------- Validación previa a publicar (patrón Chain of Responsibility) ----------
+    def cadena_validacion(self) -> ValidadorOrden:
+        """Primer eslabón de la cadena; cada eslabón lee el estado actual del Singleton."""
+        return armar_cadena(
+            existe=lambda usuario_id: usuario_id in self.usuarios,
+            precio_referencia=lambda: self.estadisticas_mercado.precio_promedio,
+            abiertas_de=lambda usuario_id: sum(
+                1 for o in self.ordenes_venta + self.ordenes_compra if o.usuario_id == usuario_id and o.puede_negociar()
+            ),
+        )
+
+    def validar_orden(self, usuario_id: str, tipo: str, cantidad_kwh: float, precio_kwh: float) -> SolicitudOrden:
+        """Recorre la cadena; lanza OrdenRechazada en el primer eslabón que no se cumple."""
+        return self.cadena_validacion().validar(SolicitudOrden(usuario_id, tipo, cantidad_kwh, precio_kwh))
+
     def publicar_venta(self, usuario_id: str, cantidad_kwh: float, precio_kwh: float) -> Orden:
+        self.validar_orden(usuario_id, "venta", cantidad_kwh, precio_kwh)
         orden = Orden(next(self._contador_ordenes), usuario_id, "venta", cantidad_kwh, precio_kwh)
         self.ordenes_venta.append(orden)
         self.mercado.notificar(ORDEN_PUBLICADA, orden.to_dict())
         return orden
 
     def publicar_compra(self, usuario_id: str, cantidad_kwh: float, precio_kwh: float) -> Orden:
+        self.validar_orden(usuario_id, "compra", cantidad_kwh, precio_kwh)
         orden = Orden(next(self._contador_ordenes), usuario_id, "compra", cantidad_kwh, precio_kwh)
         self.ordenes_compra.append(orden)
         self.mercado.notificar(ORDEN_PUBLICADA, orden.to_dict())
@@ -748,6 +769,7 @@ class PlataformaEnergia(metaclass=SingletonMeta):
 
         panel.reportar_generacion(generacion_kwh)
         medidor.reportar_consumo(consumo_kwh)
+        contexto = self._contexto_hogar(usuario_id, generacion_kwh, consumo_kwh)
         return {
             "generacion_kwh": generacion_kwh,
             "consumo_kwh": consumo_kwh,
@@ -755,4 +777,48 @@ class PlataformaEnergia(metaclass=SingletonMeta):
             "ordenes_publicadas": mercado.ordenes,
             "bateria": central.bateria.to_dict(),
             "reglas": config.to_dict(),
+            # Reglas automáticas del usuario evaluadas con los datos del intervalo (Interpreter).
+            "reglas_automaticas": evaluar_reglas(self.reglas_hogar.get(usuario_id, []), contexto),
         }
+
+    # ---------- Reglas automáticas del hogar (patrón Interpreter) ----------
+    def _contexto_hogar(
+        self, usuario_id: str, generacion_kwh: Optional[float] = None, consumo_kwh: Optional[float] = None
+    ) -> dict:
+        """Variables que pueden usar las reglas; si falta un dato queda en None."""
+        if generacion_kwh is None:
+            generacion_kwh = self._ultima_lectura_total(usuario_id, "panel_solar")
+        if consumo_kwh is None:
+            consumo_kwh = self._ultima_lectura_total(usuario_id, "medidor")
+        # Sin baterías conectadas no se crea ninguna (crearla vacía cambiaría su carga inicial).
+        bateria = self._bateria_hogar(usuario_id) if self._dispositivos_de(usuario_id, "bateria") else None
+        return {
+            "precio": self.estadisticas_mercado.precio_promedio or None,
+            "bateria": bateria.nivel_pct if bateria else None,
+            "generacion": generacion_kwh,
+            "consumo": consumo_kwh,
+            "excedente": None if generacion_kwh is None or consumo_kwh is None else round(generacion_kwh - consumo_kwh, 6),
+            "hora": datetime.now().hour,
+        }
+
+    def reglas_de(self, usuario_id: str) -> list[dict]:
+        return [r.to_dict() for r in self.reglas_hogar.get(usuario_id, [])]
+
+    def agregar_regla_hogar(self, usuario_id: str, texto: str) -> dict:
+        """El texto se interpreta UNA vez (árbol sintáctico); ErrorSintaxis si no respeta la gramática."""
+        reglas = self.reglas_hogar.setdefault(usuario_id, [])
+        if len(reglas) >= LIMITE_REGLAS:
+            raise ValueError(f"Máximo {LIMITE_REGLAS} reglas por hogar")
+        regla = interpretar_regla(texto)
+        reglas.append(regla)
+        return regla.to_dict()
+
+    def eliminar_regla_hogar(self, usuario_id: str, indice: int) -> dict:
+        reglas = self.reglas_hogar.get(usuario_id, [])
+        if not 0 <= indice < len(reglas):
+            raise LookupError(f"No existe la regla {indice + 1}")
+        return reglas.pop(indice).to_dict()
+
+    def evaluar_reglas_hogar(self, usuario_id: str) -> dict:
+        contexto = self._contexto_hogar(usuario_id)
+        return {"contexto": contexto, "reglas": evaluar_reglas(self.reglas_hogar.get(usuario_id, []), contexto)}

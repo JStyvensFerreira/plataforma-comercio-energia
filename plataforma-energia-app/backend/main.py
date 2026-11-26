@@ -12,13 +12,14 @@ from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 
 from analisis_comunidad import VISITANTES_DISPONIBLES
 from configuracion_hogar import SinVersiones
+from datos_demo import cargar_datos_demo
 from estados_orden import TransicionInvalida
 from estrategias_precio import ESTRATEGIAS_DISPONIBLES
 from factory_method import TIPOS_DISPONIBLES
@@ -27,11 +28,14 @@ from notificaciones import CANALES_DISPONIBLES
 from onboarding import OnboardingDispositivo
 from operaciones_mercado import COMANDOS_DISPONIBLES, OperacionInvalida
 from pagos import PASARELAS_DISPONIBLES
+from persistencia import TABLAS, BaseDatosVoltia
 from plataforma import PlataformaEnergia
 from precios import AJUSTES_DISPONIBLES, obtener_ajuste
 from reportes import FORMATOS_DISPONIBLES
+from reglas_automaticas import ACCIONES, OPERADORES, VARIABLES
 from reportes_proxy import GeneradorReportesReal, ReporteProxy
 from sincronizacion import PROTOCOLOS_DISPONIBLES
+from validacion_ordenes import OrdenRechazada
 
 app = FastAPI(title="Plataforma de Comercio de Energía", version="1.0.0")
 
@@ -61,6 +65,21 @@ onboarding = OnboardingDispositivo(plataforma)
 # Proxy (patrón Proxy): protege, cachea y audita el acceso a generar_reporte
 # sin modificar PlataformaEnergia ni el Builder que arma el reporte.
 reportes_proxy = ReporteProxy(real=GeneradorReportesReal(plataforma))
+
+# Base de datos SQLite: al arrancar se recuperan los registros guardados y,
+# después de cada petición que modifica datos, se vuelve a guardar el estado.
+# VOLTIA_SIN_BD=1 desactiva la persistencia (todo queda solo en memoria).
+bd = None if os.environ.get("VOLTIA_SIN_BD") else BaseDatosVoltia()
+if bd is not None and not plataforma.usuarios:
+    bd.cargar(plataforma)
+
+
+@app.middleware("http")
+async def guardar_en_bd(request: Request, call_next):
+    respuesta = await call_next(request)
+    if bd is not None and request.method in ("POST", "PUT", "DELETE") and respuesta.status_code < 500:
+        bd.guardar(plataforma)
+    return respuesta
 
 
 # ---------- Esquemas de entrada ----------
@@ -137,6 +156,16 @@ class ConfiguracionHogarIn(BaseModel):
     precio_venta_kwh: float | None = None
     precio_compra_max_kwh: float | None = None
     vender_excedente: bool | None = None
+
+
+class ValidarOrdenIn(BaseModel):
+    tipo: str  # "compra" | "venta"
+    cantidad_kwh: float
+    precio_kwh: float
+
+
+class ReglaIn(BaseModel):
+    texto: str  # p. ej. "vender si precio > 0.18 y bateria > 60"
 
 
 class EstrategiaPrecioIn(BaseModel):
@@ -233,12 +262,35 @@ def listar_usuarios():
 
 @app.post("/ordenes/venta")
 def crear_venta(o: OrdenIn, usuario_id: str = Depends(usuario_actual)):
-    return plataforma.publicar_venta(usuario_id, o.cantidad_kwh, o.precio_kwh).to_dict()
+    try:
+        return plataforma.publicar_venta(usuario_id, o.cantidad_kwh, o.precio_kwh).to_dict()
+    except OrdenRechazada as e:
+        raise HTTPException(400, str(e))
 
 
 @app.post("/ordenes/compra")
 def crear_compra(o: OrdenIn, usuario_id: str = Depends(usuario_actual)):
-    return plataforma.publicar_compra(usuario_id, o.cantidad_kwh, o.precio_kwh).to_dict()
+    try:
+        return plataforma.publicar_compra(usuario_id, o.cantidad_kwh, o.precio_kwh).to_dict()
+    except OrdenRechazada as e:
+        raise HTTPException(400, str(e))
+
+
+# ---------- Validación de órdenes (patrón Chain of Responsibility) ----------
+@app.get("/ordenes/validacion")
+def cadena_validacion():
+    """Eslabones de la cadena, en el orden en que revisan cada orden antes de publicarla."""
+    return {"eslabones": plataforma.cadena_validacion().eslabones()}
+
+
+@app.post("/ordenes/validar")
+def validar_orden(datos: ValidarOrdenIn, usuario_id: str = Depends(usuario_actual)):
+    """Pasa la orden por la cadena SIN publicarla: dice qué eslabones la aprobaron o cuál la rechazó."""
+    try:
+        solicitud = plataforma.validar_orden(usuario_id, datos.tipo, datos.cantidad_kwh, datos.precio_kwh)
+        return {"aprobada": True, "revisada_por": solicitud.revisada_por}
+    except OrdenRechazada as e:
+        return {"aprobada": False, "eslabon": e.eslabon, "motivo": e.motivo}
 
 
 @app.get("/ordenes")
@@ -636,6 +688,39 @@ def coordinar_hogar(datos: CoordinarHogarIn, usuario_id: str = Depends(usuario_a
         raise HTTPException(400, str(e))
 
 
+# ---------- Reglas automáticas del hogar (patrón Interpreter) ----------
+@app.get("/hogar/reglas")
+def mis_reglas(usuario_id: str = Depends(usuario_actual)):
+    return {
+        "reglas": plataforma.reglas_de(usuario_id),
+        "gramatica": {"acciones": list(ACCIONES), "variables": VARIABLES, "operadores": list(OPERADORES),
+                      "conectores": ["y", "o", "no", "( )"]},
+    }
+
+
+@app.post("/hogar/reglas")
+def agregar_regla(datos: ReglaIn, usuario_id: str = Depends(usuario_actual)):
+    """Interpreta el texto y guarda su árbol sintáctico (400 con el error si no respeta la gramática)."""
+    try:
+        return plataforma.agregar_regla_hogar(usuario_id, datos.texto)
+    except ValueError as e:  # ErrorSintaxis o límite de reglas
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/hogar/reglas/{numero}")
+def eliminar_regla(numero: int, usuario_id: str = Depends(usuario_actual)):
+    try:
+        return plataforma.eliminar_regla_hogar(usuario_id, numero - 1)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.get("/hogar/reglas/evaluar")
+def evaluar_reglas(usuario_id: str = Depends(usuario_actual)):
+    """Interpreta cada regla con los datos actuales del hogar (precio, batería, lecturas, hora)."""
+    return plataforma.evaluar_reglas_hogar(usuario_id)
+
+
 # ---------- Configuración del hogar con deshacer/rehacer (patrón Memento) ----------
 @app.get("/hogar/configuracion")
 def ver_configuracion_hogar(usuario_id: str = Depends(usuario_actual)):
@@ -716,6 +801,48 @@ def reporte_seguro(
 def auditoria_reportes(solicitante_id: str = Depends(usuario_actual)):
     """Registro de accesos al reporte protegido: quién pidió qué y con qué resultado."""
     return {"auditoria": reportes_proxy.auditoria}
+
+
+# ---------- Base de datos (registros persistentes para pruebas y demostración) ----------
+def _bd_activa() -> BaseDatosVoltia:
+    if bd is None:
+        raise HTTPException(409, "La base de datos está desactivada (VOLTIA_SIN_BD)")
+    return bd
+
+
+@app.get("/bd/resumen")
+def resumen_bd():
+    """Motor, ubicación del archivo y cantidad de registros por tabla."""
+    return _bd_activa().resumen()
+
+
+@app.get("/bd/tablas/{tabla}")
+def consultar_tabla(tabla: str, limite: int = 50):
+    """Últimos registros de una tabla (las contraseñas nunca se devuelven)."""
+    try:
+        return {"tabla": tabla, "registros": _bd_activa().consultar(tabla, min(max(limite, 1), 500))}
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.post("/bd/demo")
+def cargar_demo():
+    """Crea usuarios, dispositivos, lecturas, órdenes y transacciones de ejemplo (clave: demo1234)."""
+    try:
+        return cargar_datos_demo(plataforma, lambda clave: bcrypt.hashpw(clave.encode(), bcrypt.gensalt()).decode())
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+
+
+@app.post("/bd/vaciar")
+def vaciar_bd(usuario_id: str = Depends(usuario_actual)):
+    """Borra todos los registros (memoria y base de datos) para empezar una demostración desde cero."""
+    global reportes_proxy
+    base = _bd_activa()
+    plataforma.__init__()  # mismo Singleton, estado reiniciado
+    reportes_proxy = ReporteProxy(real=GeneradorReportesReal(plataforma))
+    base.vaciar()
+    return {"vaciada": True, "tablas": list(TABLAS)}
 
 
 @app.get("/estado")

@@ -197,6 +197,14 @@
       </div>
       <div class="helper" style="color:var(--red); margin-top:6px;" v-if="authError">{{ authError }}</div>
     </div>
+    <div class="card" style="margin-top:14px;">
+      <h3 style="margin-bottom:6px;">Datos de demostración</h3>
+      <div class="helper" style="margin-bottom:8px;">
+        Crea un escenario completo guardado en la base de datos: usuarios <b>ana</b>, <b>luis</b> y <b>marta</b>
+        (contraseña <b>demo1234</b>), dispositivos con lecturas, órdenes, transacciones, alertas y reglas del hogar.
+      </div>
+      <button class="btn ghost" @click="cargarDemo">Cargar datos de demostración</button>
+    </div>
   </main>
 
   <div class="ticker-wrap" v-if="usuarioActual && transacciones.length">
@@ -211,11 +219,11 @@
     <button :class="{active: tab==='mercado'}" @click="tab='mercado'">Mercado</button>
     <button :class="{active: tab==='usuarios'}" @click="tab='usuarios'">Usuarios</button>
     <button :class="{active: tab==='iot'}" @click="tab='iot'">IoT &amp; Predicción</button>
-    <button :class="{active: tab==='historial'}" @click="tab='historial'">Historial</button>
+    <button :class="{active: tab==='historial'}" @click="tab='historial'; cargarBaseDatos()">Historial</button>
     <button :class="{active: tab==='notificaciones'}" @click="tab='notificaciones'; cargarNotificaciones()">Notificaciones</button>
     <button :class="{active: tab==='pagos'}" @click="tab='pagos'; cargarPagos()">Pagos</button>
     <button :class="{active: tab==='comunidad'}" @click="tab='comunidad'; cargarArbol()">Comunidad</button>
-    <button :class="{active: tab==='hogar'}" @click="tab='hogar'; cargarConfiguracionHogar()">Mi hogar</button>
+    <button :class="{active: tab==='hogar'}" @click="tab='hogar'; cargarConfiguracionHogar(); cargarReglas()">Mi hogar</button>
     <button :class="{active: tab==='operaciones'}" @click="tab='operaciones'; cargarOperaciones(); cargarLiquidacion()">Operaciones</button>
   </nav>
 
@@ -269,6 +277,32 @@
             </div>
           </div>
           <button class="btn secondary" @click="publicarCompra">Publicar compra</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <h3>Validación previa de órdenes <span class="badge">Chain of Responsibility</span></h3>
+        <div class="helper" style="margin-bottom:8px;">
+          Antes de entrar al libro, cada orden recorre una <b>cadena de validadores</b>. Cada eslabón revisa una sola cosa:
+          si no se cumple, la rechaza y la cadena se detiene; si se cumple, la pasa al siguiente.
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <template v-for="(e, i) in eslabonesValidacion" :key="e.nombre">
+            <span class="badge" :title="e.descripcion"
+                  :style="validacion && (validacion.aprobada ? {background:'rgba(74,222,128,0.15)', color:'var(--green)'} : (validacion.eslabon === e.nombre ? {background:'rgba(240,85,60,0.15)', color:'var(--red)'} : {}))">
+              {{ i + 1 }}. {{ e.nombre.replaceAll('_', ' ') }}
+            </span>
+            <span v-if="i < eslabonesValidacion.length - 1" class="helper">→</span>
+          </template>
+        </div>
+        <div class="helper" style="margin-top:6px;" v-for="e in eslabonesValidacion" :key="'d'+e.nombre">· <b>{{ e.nombre.replaceAll('_', ' ') }}</b>: {{ e.descripcion }}</div>
+        <div style="margin-top:10px;">
+          <button class="btn ghost" @click="validarOrden('venta')">Validar la venta sin publicar</button>
+          <button class="btn ghost" @click="validarOrden('compra')">Validar la compra sin publicar</button>
+        </div>
+        <div class="helper" v-if="validacion" style="margin-top:8px;">
+          <span v-if="validacion.aprobada">✔ Aprobada por los {{ validacion.revisada_por.length }} eslabones: se puede publicar.</span>
+          <span v-else>✘ Rechazada en <b>{{ validacion.eslabon.replaceAll('_', ' ') }}</b>: {{ validacion.motivo }}</span>
         </div>
       </div>
 
@@ -577,6 +611,35 @@
 
     <!-- HISTORIAL -->
     <section v-if="tab==='historial'">
+      <div class="card" style="margin-bottom:18px;" v-if="baseDatos">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0;">Base de datos <span class="badge">{{ baseDatos.motor }}</span></h3>
+          <div>
+            <button class="btn ghost" @click="cargarBaseDatos">Actualizar</button>
+            <button class="btn ghost" @click="vaciarBaseDatos">Vaciar</button>
+          </div>
+        </div>
+        <div class="helper" style="margin:6px 0 10px;">
+          Cada cambio que haces en la plataforma queda guardado aquí y se recupera al reiniciar el servidor.
+          Archivo: <code>{{ baseDatos.ruta }}</code><span v-if="baseDatos.ultimo_guardado"> · último guardado {{ new Date(baseDatos.ultimo_guardado).toLocaleTimeString() }}</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button v-for="(n, t) in baseDatos.tablas" :key="t" class="btn ghost" :class="{secondary: tablaBD === t}"
+                  style="padding:4px 10px;" @click="verTablaBD(t)">{{ t.replaceAll('_', ' ') }} <b>{{ n }}</b></button>
+        </div>
+        <div v-if="tablaBD" style="margin-top:12px; overflow-x:auto;">
+          <div class="helper" style="margin-bottom:4px;">Últimos registros de <b>{{ tablaBD }}</b> (máx. 50):</div>
+          <table v-if="registrosBD.length">
+            <thead><tr><th v-for="col in Object.keys(registrosBD[0]).filter(c => c !== 'detalle_json')" :key="col">{{ col }}</th></tr></thead>
+            <tbody>
+              <tr v-for="(fila, i) in registrosBD" :key="i">
+                <td v-for="col in Object.keys(registrosBD[0]).filter(c => c !== 'detalle_json')" :key="col" style="font-size:12px;">{{ fila[col] }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty" v-else>La tabla está vacía.</div>
+        </div>
+      </div>
       <div class="card">
         <h3>Transacciones ejecutadas</h3>
         <div class="helper" style="margin-bottom:8px;">
@@ -849,6 +912,10 @@
                 #{{ o.id }} {{ o.tipo }} {{ o.cantidad_kwh }} kWh @ ${{ o.precio_kwh }}
               </span>
             </div>
+            <div class="helper" v-if="(resultadoHogar.reglas_automaticas || []).some(r => r.cumple)" style="margin-top:6px;">
+              Reglas automáticas que se cumplen en este intervalo:
+              <span v-for="r in resultadoHogar.reglas_automaticas.filter(r => r.cumple)" :key="r.fuente" class="badge compra" style="margin-right:6px;">{{ r.fuente }}</span>
+            </div>
           </div>
         </div>
 
@@ -879,6 +946,46 @@
             </div>
           </div>
           <div class="empty" v-else>Aún no hay versiones guardadas.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <h3>Reglas automáticas <span class="badge">Interpreter</span></h3>
+        <div class="helper" style="margin-bottom:8px;">
+          Escribe reglas en un mini-lenguaje: <code>acción si condición</code>. La plataforma las <b>interpreta</b> (arma su
+          árbol sintáctico) y las evalúa con los datos reales de tu hogar; la central las muestra en cada intervalo.
+          <span v-if="gramaticaReglas">Acciones: <b>{{ gramaticaReglas.acciones.join(', ') }}</b> · variables:
+          <b>{{ Object.keys(gramaticaReglas.variables).join(', ') }}</b> · operadores: <b>{{ gramaticaReglas.operadores.join(' ') }}</b> ·
+          conectores: <b>{{ gramaticaReglas.conectores.join(', ') }}</b>.</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input v-model="textoRegla" placeholder="vender si precio > 0.18 y bateria > 60" style="flex:1; min-width:260px;" @keyup.enter="agregarRegla" />
+          <button class="btn" @click="agregarRegla" :disabled="!textoRegla.trim()">Agregar regla</button>
+          <button class="btn ghost" @click="evaluarReglas" :disabled="!reglasHogar.length">Evaluar ahora</button>
+        </div>
+        <div class="helper" style="margin-top:4px;">
+          Ejemplos:
+          <a href="#" v-for="ej in ejemplosReglas" :key="ej" @click.prevent="textoRegla = ej" style="margin-right:10px;">{{ ej }}</a>
+        </div>
+        <table style="margin-top:12px;" v-if="reglasHogar.length">
+          <thead><tr><th>#</th><th>Regla</th><th>Cómo la interpretó</th><th>¿Se cumple?</th><th></th></tr></thead>
+          <tbody>
+            <tr v-for="(r, i) in reglasHogar" :key="i">
+              <td>{{ i + 1 }}</td>
+              <td style="font-family:Inter;">{{ r.fuente }}</td>
+              <td class="helper">{{ r.interpretacion }}</td>
+              <td>
+                <span v-if="r.cumple === undefined" class="helper">—</span>
+                <span v-else-if="r.cumple" class="badge compra">sí → {{ r.accion }}</span>
+                <span v-else class="badge" :title="r.motivo">no{{ r.motivo ? ' (' + r.motivo + ')' : '' }}</span>
+              </td>
+              <td><button class="btn ghost" @click="eliminarRegla(i)">Quitar</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty" v-else>Aún no tienes reglas.</div>
+        <div class="helper" v-if="contextoReglas" style="margin-top:8px;">
+          Datos usados: <span v-for="(v, k) in contextoReglas" :key="k" style="margin-right:10px;"><b>{{ k }}</b> = {{ v ?? 'sin dato' }}</span>
         </div>
       </div>
     </section>
@@ -1026,6 +1133,16 @@ createApp({
       intervaloHogar: { generacion_kwh: null, consumo_kwh: null },
       resultadoHogar: null,
       estrategiasPrecio: [],
+      eslabonesValidacion: [],
+      baseDatos: null,
+      tablaBD: '',
+      registrosBD: [],
+      validacion: null,
+      reglasHogar: [],
+      gramaticaReglas: null,
+      textoRegla: '',
+      contextoReglas: null,
+      ejemplosReglas: ['vender si precio > 0.18 y bateria > 60', 'cargar si excedente > 2 o hora < 6', 'comprar si no bateria > 20'],
       estrategiaPrecio: 'vendedor',
       operaciones: null,
       operacionForm: { tipo: 'publicar_venta', cantidad_kwh: 5, precio_kwh: 0.15, orden_id: null },
@@ -1128,7 +1245,7 @@ createApp({
       return r;
     },
     async refrescarTodo(){
-      await Promise.all([this.cargarUsuarios(), this.cargarDispositivos(), this.cargarOrdenes(), this.cargarTransacciones(), this.cargarNotificaciones(), this.cargarAjustes(), this.cargarProtocolos(), this.cargarCatalogo(), this.cargarAuditoria(), this.cargarAlerta(), this.cargarAnalisisDisponibles(), this.cargarEstrategia()]);
+      await Promise.all([this.cargarUsuarios(), this.cargarDispositivos(), this.cargarOrdenes(), this.cargarTransacciones(), this.cargarNotificaciones(), this.cargarAjustes(), this.cargarProtocolos(), this.cargarCatalogo(), this.cargarAuditoria(), this.cargarAlerta(), this.cargarAnalisisDisponibles(), this.cargarEstrategia(), this.cargarValidacion()]);
     },
     async cargarAlerta(){
       if(!this.token) return;
@@ -1171,6 +1288,88 @@ createApp({
         this.mostrarToast(`Orden #${id}: ${data.historial_estados.join(' → ')}`);
         this.cargarOrdenes();
       }catch(e){ this.mostrarToast(e.message, true); }
+    },
+    async cargarDemo(){
+      try{
+        const r = await fetch(this.apiBase + '/bd/demo', { method:'POST' });
+        const data = await r.json();
+        if(!r.ok) throw new Error(data.detail || 'No se pudieron cargar los datos');
+        this.authForm.id = 'ana';
+        this.authForm.password = data.clave;
+        this.mostrarToast(`Demo cargada: ${data.usuarios.join(', ')} (clave ${data.clave}). Pulsa «Entrar».`);
+      }catch(e){ this.mostrarToast(e.message, true); }
+    },
+    async cargarBaseDatos(){
+      try{
+        const r = await fetch(this.apiBase + '/bd/resumen');
+        this.baseDatos = r.ok ? await r.json() : null;
+        if(this.tablaBD) this.verTablaBD(this.tablaBD);
+      }catch(e){ this.baseDatos = null; }
+    },
+    async verTablaBD(tabla){
+      this.tablaBD = tabla;
+      try{ this.registrosBD = (await (await fetch(this.apiBase + '/bd/tablas/' + tabla)).json()).registros; }catch(e){ this.registrosBD = []; }
+    },
+    async vaciarBaseDatos(){
+      if(!confirm('¿Borrar TODOS los registros de la plataforma? Se cerrará tu sesión.')) return;
+      try{
+        const r = await this.peticionProtegida('/bd/vaciar', { method:'POST' });
+        if(!r.ok) throw new Error((await r.json()).detail || 'No se pudo vaciar');
+        this.cerrarSesion();
+        this.mostrarToast('Base de datos vaciada');
+      }catch(e){ this.mostrarToast(e.message, true); }
+    },
+    async cargarValidacion(){
+      try{ this.eslabonesValidacion = (await (await fetch(this.apiBase + '/ordenes/validacion')).json()).eslabones; }catch(e){}
+    },
+    async validarOrden(tipo){
+      // La orden recorre la cadena sin publicarse (Chain of Responsibility).
+      const form = tipo === 'venta' ? this.ventaForm : this.compraForm;
+      try{
+        const r = await this.peticionProtegida('/ordenes/validar', {
+          method:'POST', body: JSON.stringify({ tipo, ...form })
+        });
+        const data = await r.json();
+        if(!r.ok) throw new Error(data.detail || 'No se pudo validar');
+        this.validacion = data;
+      }catch(e){ this.mostrarToast(e.message, true); }
+    },
+    async cargarReglas(){
+      try{
+        const r = await this.peticionProtegida('/hogar/reglas');
+        if(!r.ok) return;
+        const data = await r.json();
+        this.reglasHogar = data.reglas;
+        this.gramaticaReglas = data.gramatica;
+        this.contextoReglas = null;
+      }catch(e){}
+    },
+    async agregarRegla(){
+      if(!this.textoRegla.trim()) return;
+      try{
+        const r = await this.peticionProtegida('/hogar/reglas', {
+          method:'POST', body: JSON.stringify({ texto: this.textoRegla })
+        });
+        const data = await r.json();
+        if(!r.ok) throw new Error(data.detail || 'Regla inválida');
+        this.mostrarToast('Interpretada como: ' + data.interpretacion);
+        this.textoRegla = '';
+        await this.cargarReglas();
+      }catch(e){ this.mostrarToast('Error de sintaxis: ' + e.message, true); }
+    },
+    async eliminarRegla(i){
+      try{
+        await this.peticionProtegida(`/hogar/reglas/${i + 1}`, { method:'DELETE' });
+        await this.cargarReglas();
+      }catch(e){ this.mostrarToast('No se pudo quitar la regla', true); }
+    },
+    async evaluarReglas(){
+      try{
+        const r = await this.peticionProtegida('/hogar/reglas/evaluar');
+        const data = await r.json();
+        this.reglasHogar = data.reglas;
+        this.contextoReglas = data.contexto;
+      }catch(e){ this.mostrarToast('No se pudieron evaluar las reglas', true); }
     },
     nombreEstrategia(nombre){
       return { vendedor: 'Precio del vendedor', comprador: 'Precio del comprador', punto_medio: 'Punto medio' }[nombre] || nombre;
@@ -1459,20 +1658,20 @@ createApp({
         const r = await this.peticionProtegida('/ordenes/venta', {
           method:'POST', body: JSON.stringify(this.ventaForm)
         });
-        if(!r.ok) throw new Error();
+        if(!r.ok) throw new Error((await r.json()).detail || 'Error al publicar venta');
         this.mostrarToast('Oferta de venta publicada');
         this.cargarOrdenes();
-      }catch(e){ this.mostrarToast('Error al publicar venta', true); }
+      }catch(e){ this.mostrarToast(e.message || 'Error al publicar venta', true); }
     },
     async publicarCompra(){
       try{
         const r = await this.peticionProtegida('/ordenes/compra', {
           method:'POST', body: JSON.stringify(this.compraForm)
         });
-        if(!r.ok) throw new Error();
+        if(!r.ok) throw new Error((await r.json()).detail || 'Error al publicar compra');
         this.mostrarToast('Oferta de compra publicada');
         this.cargarOrdenes();
-      }catch(e){ this.mostrarToast('Error al publicar compra', true); }
+      }catch(e){ this.mostrarToast(e.message || 'Error al publicar compra', true); }
     },
     async ejecutarSubasta(){
       try{
