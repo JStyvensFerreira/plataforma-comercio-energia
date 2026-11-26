@@ -18,8 +18,12 @@ internet; solo las fuentes tipográficas se cargan de Google Fonts si hay conexi
 
 La documentación interactiva de la API (Swagger) queda en `/docs` del mismo puerto.
 
-> El estado (usuarios, órdenes, transacciones) vive en memoria en el Singleton
-> `PlataformaEnergia`, así que se reinicia cada vez que se abre el ejecutable.
+> Los registros (usuarios, órdenes, transacciones, dispositivos...) se guardan en
+> `voltia.db`, una base de datos SQLite que el ejecutable crea en su misma carpeta;
+> se conservan entre aperturas. Para empezar de cero, borra ese archivo con la
+> aplicación cerrada, o usa «Vaciar» en Historial → Base de datos. En la pantalla
+> de inicio, «Cargar datos de demostración» crea los usuarios ana, luis y marta
+> (contraseña `demo1234`).
 
 ## Regenerar el ejecutable
 

@@ -26,10 +26,15 @@ Documentacion/
 ├── Semana 12/           # patrones de comportamiento Chain of Responsibility, Command e Interpreter
 ├── Semana 13/           # patrones de comportamiento Iterator, Mediator y Memento
 ├── Semana 14/           # patrones de comportamiento Observer, State y Visitor
-└── Semana 15/           # patrones de comportamiento Strategy y Template Method
+├── Semana 15/           # patrones de comportamiento Strategy y Template Method
+├── Parcial Primer Corte/
+├── Parcial Segundo Corte/
+└── Parcial Tercer Corte/  # entrega final: documento, UML general, guía y proyecto consolidado (.zip)
 ```
 
 El documento Word y la contextualización también están en [`Documentacion/`](Documentacion/).
+La entrega final está en [`Documentacion/Parcial Tercer Corte/`](Documentacion/Parcial%20Tercer%20Corte/),
+con la [guía de ejecución paso a paso](Documentacion/Parcial%20Tercer%20Corte/Como%20Ejecutar%20el%20Proyecto%20%28Guia%20Paso%20a%20Paso%29.md).
 
 ```bash
 pip install -r requirements-dev.txt
@@ -38,6 +43,13 @@ python Herramientas/validar_pruebas.py    # resumen por patrón (o Herramientas/
 ```
 
 Ver [`Documentacion/README.md`](Documentacion/README.md) para el detalle de cada caso de prueba.
+
+La aplicación (`plataforma-energia-app/`) guarda sus registros en una base de datos
+SQLite y tiene además 18 pruebas funcionales de punta a punta:
+
+```bash
+python -m pytest plataforma-energia-app/tests -v
+```
 
 ## Estructura de la aplicación
 
